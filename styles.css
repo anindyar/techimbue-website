@@ -1766,3 +1766,17 @@ body {
     opacity: 1;
     transform: translateY(0);
 }
+
+/* ===== Expand North Star 2026 banner ===== */
+.gitex-banner { padding: 34px 0 10px; text-align: center; }
+.gitex-banner .banner-img {
+    width: 100%; max-width: 880px; border-radius: 14px; display: block; margin: 0 auto;
+    box-shadow: 0 10px 44px rgba(19, 151, 213, 0.28), 0 2px 10px rgba(0,0,0,0.4);
+}
+.gitex-banner .gitex-line { margin-top: 14px; font-size: 15px; opacity: 0.88; }
+.gitex-banner .gitex-line strong { color: #4fc3f7; }
+.gitex-banner .gitex-cta { color: #4fc3f7; text-decoration: none; font-weight: 600; }
+.gitex-banner .gitex-cta:hover { text-decoration: underline; }
+
+/* ===== Garrison AI / Open Agent Fabric ===== */
+.garrison { padding: 80px 0 40px; }

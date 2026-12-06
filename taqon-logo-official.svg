@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="360" viewBox="0 0 980 360">
+  <defs>
+    <style>
+      .charcoal { stroke: #2F3136; fill: none; }
+      .mint { stroke: #6CCB9A; }
+      .type { fill: #2F3136; font-family: Montserrat, Gotham, "Avenir Next", Arial, sans-serif; font-weight: 600; }
+    </style>
+  </defs>
+
+  <!-- Wordmark: ta -->
+  <text x="90" y="310" class="type" font-size="200" letter-spacing="-12">ta</text>
+
+  <!-- Q mark (pulled MUCH closer + slightly smaller) -->
+  <g transform="translate(-490,-10) scale(0.90)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Power ring (gap at top like power symbol) -->
+    <path
+      class="charcoal"
+      stroke-width="34"
+      d="M 1045.3 97 A 140 140 0 1 1 911.2 97"
+    />
+
+    <!-- Q tail -->
+    <path
+      class="charcoal"
+      stroke-width="34"
+      d="M 1045 285 L 1110 345"
+    />
+
+    <!-- Mint power line -->
+    <path
+      class="mint"
+      stroke-width="34"
+      d="M 980 90 L 980 165"
+    />
+  </g>
+</svg>

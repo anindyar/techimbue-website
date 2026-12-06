@@ -137,6 +137,9 @@ function renderContentBlock(item) {
         case 'heading':
             return `<h2>${item.text}</h2>`;
 
+        case 'subheading':
+            return `<h3>${item.text}</h3>`;
+
         case 'list':
             const listItems = item.items.map(li => `<li>${li}</li>`).join('');
             return `<ul>${listItems}</ul>`;

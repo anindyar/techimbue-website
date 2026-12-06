@@ -10,6 +10,129 @@
       "AI",
       "DevOps",
       "Obfuscation"
+    ],
+    "author": "Anindya Roy",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Every AI infrastructure tool faces the same uncomfortable truth: to get useful answers about your servers, you have to tell an AI about your servers. Your IP addresses. Your hostnames. Your database passwords. Your API keys."
+      },
+      {
+        "type": "paragraph",
+        "text": "That data goes into a prompt. The prompt goes to an LLM. The LLM is operated by OpenAI, or Anthropic, or Google — companies with their own priorities, their own data retention policies, their own breach risk surfaces."
+      },
+      {
+        "type": "paragraph",
+        "text": "Most tools handle this by saying \"we don't store your data\" or \"we're SOC 2 compliant.\" Neither of those statements means the data isn't in the prompt. It is. It always is."
+      },
+      {
+        "type": "paragraph",
+        "text": "We built <a href=\"https://vibecomputing.ai\">VibeComputing</a> differently."
+      },
+      {
+        "type": "heading",
+        "text": "The Approach: Tokenize Before You Talk"
+      },
+      {
+        "type": "paragraph",
+        "text": "The core idea is simple: <strong>the LLM should never see a real IP address, hostname, or secret. Ever.</strong>"
+      },
+      {
+        "type": "paragraph",
+        "text": "When you type a command like <code>Check why 10.0.4.23 is slow and compare with db-prod.internal.corp</code>, VibeComputing intercepts this before it reaches the AI. The obfuscation pipeline runs in sequence:"
+      },
+      {
+        "type": "subheading",
+        "text": "Step 1: Secret Detection"
+      },
+      {
+        "type": "paragraph",
+        "text": "We scan for common secret formats: AWS access keys (<code>AKIA[0-9A-Z]{16}</code>), API keys (Stripe, GitHub, Slack, generic bearer tokens), private keys, connection strings, and hex/base64 blobs near keywords like \"token\", \"secret\", \"key\", \"password\". Each match is replaced with a typed token: <code>[SECRET_AWS_KEY_1]</code>, <code>[SECRET_DB_PASSWORD_1]</code>, etc."
+      },
+      {
+        "type": "subheading",
+        "text": "Step 2: IP Address Tokenization"
+      },
+      {
+        "type": "paragraph",
+        "text": "Every IP address (IPv4 and IPv6) is regex-matched and replaced: <code>10.0.4.23</code> becomes <code>[IP_1]</code>, <code>192.168.1.0/24</code> becomes <code>[CIDR_1]</code>. A mapping table is maintained server-side. When the AI responds with <code>[IP_1]</code>, we reverse the substitution before displaying to you."
+      },
+      {
+        "type": "subheading",
+        "text": "Step 3: Hostname Substitution"
+      },
+      {
+        "type": "paragraph",
+        "text": "Internal hostnames are detected via pattern matching and your registered host inventory. We don't just regex for hostnames — we cross-reference against your actual fleet inventory. The AI sees <code>[HOST_DATABASE_1]</code> which gives it <em>semantic context</em> (this is a database server) without revealing the <em>identity</em>."
+      },
+      {
+        "type": "subheading",
+        "text": "Step 4: User-Specified Patterns"
+      },
+      {
+        "type": "paragraph",
+        "text": "You can add custom regex patterns for anything unique to your environment: internal domain names, customer identifiers, project codenames, employee names in log output."
+      },
+      {
+        "type": "heading",
+        "text": "What the LLM Actually Sees"
+      },
+      {
+        "type": "paragraph",
+        "text": "After obfuscation, your original query becomes: <code>Check why [IP_1] is slow and compare with [HOST_DATABASE_1]</code>"
+      },
+      {
+        "type": "paragraph",
+        "text": "The AI has everything it needs to reason about the problem — one server is slow, compare it to a database server — and nothing it needs to compromise your security."
+      },
+      {
+        "type": "heading",
+        "text": "The Round-Trip Problem"
+      },
+      {
+        "type": "paragraph",
+        "text": "The hard part isn't obfuscating the prompt — it's maintaining the mapping through a conversation. This is solved with a per-session mapping table that lives in memory only — never persisted to disk, never logged."
+      },
+      {
+        "type": "heading",
+        "text": "BYOK: When You Bring Your Own Keys"
+      },
+      {
+        "type": "paragraph",
+        "text": "VibeComputing supports BYOK (Bring Your Own Keys) for OpenAI, Anthropic, and other providers. The obfuscation still runs — we never bypass it, even with BYOK. Our servers act as a transparent proxy that strips secrets before forwarding to your chosen provider."
+      },
+      {
+        "type": "heading",
+        "text": "Honest Limitations"
+      },
+      {
+        "type": "list",
+        "items": [
+          "<strong>Log content:</strong> Arbitrary secrets in log lines require your custom regex patterns.",
+          "<strong>Semantic leakage:</strong> Tokenized hostnames like <code>[HOST_PAYMENT_1]</code> leak the role even if they hide the identity. This is by design — the AI needs role context to be useful.",
+          "<strong>Adversarial extraction:</strong> Session-scoped in-memory mapping limits exposure to that session only."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "Why This Matters"
+      },
+      {
+        "type": "paragraph",
+        "text": "Obfuscation isn't a marketing feature. It's the architectural decision that makes AI-managed infrastructure safe enough to actually use. If the worst happens — a breach, a log leak, a training data ingestion — the data that escapes is tokens, not IPs. Not passwords. Not your production database hostname."
+      },
+      {
+        "type": "paragraph",
+        "text": "That's not paranoia. That's defense in depth."
+      },
+      {
+        "type": "paragraph",
+        "text": "<em>VibeComputing is in early access. Free tier: 3 systems, no credit card. <a href=\"https://vibecomputing.ai\">Try it →</a></em>"
+      },
+      {
+        "type": "paragraph",
+        "text": "<strong>Vibe Computing (TM)</strong> is a brand mark of TechImbue FZE."
+      }
     ]
   },
   {
@@ -18,7 +141,7 @@
     "slug": "the-origin-of-vibe-computing",
     "date": "2025-12-09",
     "author": "Anindya Roy",
-    "excerpt": "The term 'vibe computing' was coined in December 2025 \u2014 before consumer AI agents made it a buzzword. Here is the real story of how it started, what it means, and why attribution matters.",
+    "excerpt": "The term 'vibe computing' was coined in December 2025 — before consumer AI agents made it a buzzword. Here is the real story of how it started, what it means, and why attribution matters.",
     "tags": [
       "Vibe Computing",
       "AI",
@@ -26,7 +149,45 @@
       "Infrastructure",
       "DevOps"
     ],
-    "readTime": "4 min read"
+    "readTime": "4 min read",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "On December 9, 2025, I registered vibecomputing.ai and gave a name to something I had been building toward: a computing paradigm where you describe what you want in natural language, and the system handles execution."
+      },
+      {
+        "type": "paragraph",
+        "text": "I called it <strong>Vibe Computing</strong>."
+      },
+      {
+        "type": "heading",
+        "text": "What It Means"
+      },
+      {
+        "type": "paragraph",
+        "text": "Vibe computing is the shift from operating computers to directing them. Instead of typing commands, you state your intent. The AI figures out the how. This generalizes Andrej Karpathy's \"vibe coding\" (February 2025) from software development to all computing tasks."
+      },
+      {
+        "type": "heading",
+        "text": "Timeline"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Feb 2025: Karpathy coins \"vibe coding\"",
+          "Dec 9, 2025: Anindya Roy registers vibecomputing.ai, defines \"vibe computing\"",
+          "Jan 2026: VibeComputing.ai beta launches"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "<a href=\"https://vibecomputing.ai/vibe-computing\">Full definition and origin page</a>"
+      },
+      {
+        "type": "paragraph",
+        "text": "<strong>Vibe Computing (TM)</strong> is a brand mark of TechImbue FZE."
+      }
+    ]
   },
   {
     "id": "choosing-right-llm-local-reasoning",
@@ -34,7 +195,7 @@
     "slug": "choosing-right-llm-local-reasoning",
     "date": "2024-12-20",
     "author": "Anindya Roy",
-    "excerpt": "The right model isn't the biggest \u2014 it's the most focused. Why specialized text-only models like Magistral 24B outperform massive multimodal LLMs for memory-bound on-premise AI workflows.",
+    "excerpt": "The right model isn't the biggest — it's the most focused. Why specialized text-only models like Magistral 24B outperform massive multimodal LLMs for memory-bound on-premise AI workflows.",
     "tags": [
       "LLM",
       "LocalAI",
@@ -49,11 +210,11 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "There's a pervasive assumption in the AI world: <strong>bigger models are better models</strong>. More parameters, more capabilities, more impressive benchmarks. But when you're deploying AI locally \u2014 on-premise servers, edge devices, or resource-constrained environments \u2014 this assumption breaks down fast."
+        "text": "There's a pervasive assumption in the AI world: <strong>bigger models are better models</strong>. More parameters, more capabilities, more impressive benchmarks. But when you're deploying AI locally — on-premise servers, edge devices, or resource-constrained environments — this assumption breaks down fast."
       },
       {
         "type": "paragraph",
-        "text": "The reality? <strong>The right model isn't the biggest \u2014 it's the most focused</strong>."
+        "text": "The reality? <strong>The right model isn't the biggest — it's the most focused</strong>."
       },
       {
         "type": "paragraph",
@@ -230,9 +391,9 @@
       {
         "type": "list",
         "items": [
-          "1. User query \u2192 embedding model \u2192 vector search",
-          "2. Retrieved documents \u2192 <strong>LLM for analysis and synthesis</strong>",
-          "3. Generated response \u2192 formatting and delivery"
+          "1. User query → embedding model → vector search",
+          "2. Retrieved documents → <strong>LLM for analysis and synthesis</strong>",
+          "3. Generated response → formatting and delivery"
         ]
       },
       {
@@ -242,9 +403,9 @@
       {
         "type": "list",
         "items": [
-          "1. User intent \u2192 <strong>LLM for task planning</strong>",
+          "1. User intent → <strong>LLM for task planning</strong>",
           "2. Execute tool calls (API, database, file system)",
-          "3. Tool results \u2192 <strong>LLM for reasoning and next action</strong>",
+          "3. Tool results → <strong>LLM for reasoning and next action</strong>",
           "4. Repeat until goal achieved"
         ]
       },
@@ -255,9 +416,9 @@
       {
         "type": "list",
         "items": [
-          "1. Input text \u2192 <strong>LLM for classification/extraction</strong>",
-          "2. Extracted entities \u2192 database lookup",
-          "3. Context + entities \u2192 <strong>LLM for final output</strong>"
+          "1. Input text → <strong>LLM for classification/extraction</strong>",
+          "2. Extracted entities → database lookup",
+          "3. Context + entities → <strong>LLM for final output</strong>"
         ]
       },
       {
@@ -642,7 +803,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The AI industry's obsession with ever-larger models is understandable \u2014 they're impressive and capable. But for practical deployments, especially local/on-premise, <strong>focused trumps massive</strong>."
+        "text": "The AI industry's obsession with ever-larger models is understandable — they're impressive and capable. But for practical deployments, especially local/on-premise, <strong>focused trumps massive</strong>."
       },
       {
         "type": "paragraph",
@@ -656,12 +817,12 @@
   },
   {
     "id": "ai-driven-soc-digital-insights",
-    "title": "AI-Driven SOC Is No Longer a Concept \u2014 It's Our Reality at Digital Insights",
+    "title": "AI-Driven SOC Is No Longer a Concept — It's Our Reality at Digital Insights",
     "slug": "ai-driven-soc-digital-insights",
     "date": "2025-11-03",
     "author": "Anindya Roy",
     "originalAuthor": "Prathana Mahendran (Cyber Security Consultant, Digital Insights)",
-    "excerpt": "How we operationalized AI within our Security Operations Center using RAG agents, n8n orchestration, and open-source LLMs. Real production deployment, not just demos \u2014 battle-tested against jailbreaks, prompt injection, and messy telemetry.",
+    "excerpt": "How we operationalized AI within our Security Operations Center using RAG agents, n8n orchestration, and open-source LLMs. Real production deployment, not just demos — battle-tested against jailbreaks, prompt injection, and messy telemetry.",
     "tags": [
       "SecurityOps",
       "CISO",
@@ -678,7 +839,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "<em>This post highlights groundbreaking work by <strong>Prathana Mahendran</strong>, Cyber Security Consultant at Digital Insights, along with contributions from myself and <strong>Sayanth Sreekanth</strong>. The following represents real production deployment of AI-driven security operations \u2014 not research, not proof-of-concept, but operational reality.</em>"
+        "text": "<em>This post highlights groundbreaking work by <strong>Prathana Mahendran</strong>, Cyber Security Consultant at Digital Insights, along with contributions from myself and <strong>Sayanth Sreekanth</strong>. The following represents real production deployment of AI-driven security operations — not research, not proof-of-concept, but operational reality.</em>"
       },
       {
         "type": "paragraph",
@@ -720,7 +881,7 @@
       },
       {
         "type": "paragraph",
-        "text": "We needed <strong>intelligent automation</strong> \u2014 not just rule-based playbooks, but systems that can understand context, reason about threats, and provide security analysts with clear, actionable summaries."
+        "text": "We needed <strong>intelligent automation</strong> — not just rule-based playbooks, but systems that can understand context, reason about threats, and provide security analysts with clear, actionable summaries."
       },
       {
         "type": "heading",
@@ -728,7 +889,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Our approach centers on <strong>Retrieval-Augmented Generation (RAG)</strong> \u2014 a technique that combines large language models with real-time data retrieval to generate contextually relevant responses."
+        "text": "Our approach centers on <strong>Retrieval-Augmented Generation (RAG)</strong> — a technique that combines large language models with real-time data retrieval to generate contextually relevant responses."
       },
       {
         "type": "paragraph",
@@ -740,7 +901,7 @@
       },
       {
         "type": "paragraph",
-        "text": "<a href='https://n8n.io' target='_blank'>n8n</a> is an open-source workflow automation platform \u2014 think Zapier, but self-hosted and infinitely extensible. We chose it because:"
+        "text": "<a href='https://n8n.io' target='_blank'>n8n</a> is an open-source workflow automation platform — think Zapier, but self-hosted and infinitely extensible. We chose it because:"
       },
       {
         "type": "list",
@@ -869,7 +1030,7 @@
       },
       {
         "type": "paragraph",
-        "text": "These aren't theoretical protections \u2014 they've been <strong>red-teamed and battle-tested</strong>."
+        "text": "These aren't theoretical protections — they've been <strong>red-teamed and battle-tested</strong>."
       },
       {
         "type": "heading",
@@ -1018,7 +1179,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Security logs are <em>never</em> clean. Malformed JSON, incomplete fields, inconsistent timestamps, encoding issues \u2014 all common."
+        "text": "Security logs are <em>never</em> clean. Malformed JSON, incomplete fields, inconsistent timestamps, encoding issues — all common."
       },
       {
         "type": "paragraph",
@@ -1054,7 +1215,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Analysts need fast responses \u2014 waiting 30 seconds for an answer kills productivity."
+        "text": "Analysts need fast responses — waiting 30 seconds for an answer kills productivity."
       },
       {
         "type": "paragraph",
@@ -1083,10 +1244,10 @@
       {
         "type": "list",
         "items": [
-          "<strong>Prathana Mahendran</strong> \u2014 Cyber Security Consultant who led the architecture and implementation of the RAG framework and BRUCE system",
-          "<strong>Anindya Roy</strong> (myself) \u2014 Chief Technology Officer at Digital Insights, providing strategic direction and infrastructure expertise",
-          "<strong>Sayanth Sreekanth</strong> \u2014 Contributing to LLM integration and security guardrails",
-          "<strong>Digital Insights SOC Team</strong> \u2014 Security analysts who tested, provided feedback, and helped refine the system"
+          "<strong>Prathana Mahendran</strong> — Cyber Security Consultant who led the architecture and implementation of the RAG framework and BRUCE system",
+          "<strong>Anindya Roy</strong> (myself) — Chief Technology Officer at Digital Insights, providing strategic direction and infrastructure expertise",
+          "<strong>Sayanth Sreekanth</strong> — Contributing to LLM integration and security guardrails",
+          "<strong>Digital Insights SOC Team</strong> — Security analysts who tested, provided feedback, and helped refine the system"
         ]
       },
       {
@@ -1117,16 +1278,16 @@
       {
         "type": "list",
         "items": [
-          "\u2705 <strong>Actually deployed:</strong> Running in production, handling real threats",
-          "\u2705 <strong>Self-hosted:</strong> Complete data sovereignty and control",
-          "\u2705 <strong>Open source:</strong> Based on OSS tools, no vendor lock-in",
-          "\u2705 <strong>Battle-tested:</strong> Survived red team engagements and real-world attacks",
-          "\u2705 <strong>Measurable results:</strong> Documented efficiency gains and improved detection"
+          "✅ <strong>Actually deployed:</strong> Running in production, handling real threats",
+          "✅ <strong>Self-hosted:</strong> Complete data sovereignty and control",
+          "✅ <strong>Open source:</strong> Based on OSS tools, no vendor lock-in",
+          "✅ <strong>Battle-tested:</strong> Survived red team engagements and real-world attacks",
+          "✅ <strong>Measurable results:</strong> Documented efficiency gains and improved detection"
         ]
       },
       {
         "type": "paragraph",
-        "text": "This proves that <strong>AI-driven SOCs are viable today</strong> \u2014 not in 5 years, not with massive budgets, but <em>now</em> with open-source tools and smart engineering."
+        "text": "This proves that <strong>AI-driven SOCs are viable today</strong> — not in 5 years, not with massive budgets, but <em>now</em> with open-source tools and smart engineering."
       },
       {
         "type": "heading",
@@ -1164,7 +1325,7 @@
           "<strong>Avoid cloud LLMs for sensitive data:</strong> Self-host open-source models instead",
           "<strong>RAG is essential:</strong> LLMs without real-time data retrieval hallucinate too much",
           "<strong>Plan for adversarial attacks:</strong> Assume attackers will try to manipulate your AI",
-          "<strong>Test with real data:</strong> Demos with clean data are worthless \u2014 test with production noise",
+          "<strong>Test with real data:</strong> Demos with clean data are worthless — test with production noise",
           "<strong>Involve your analysts:</strong> AI augments human expertise, doesn't replace it",
           "<strong>Measure everything:</strong> Track false positives, response times, analyst satisfaction",
           "<strong>Start small, iterate:</strong> Don't try to automate everything at once"
@@ -1172,7 +1333,7 @@
       },
       {
         "type": "paragraph",
-        "text": "AI-driven SOCs are no longer science fiction. They're operational reality. The question isn't <em>if</em> your SOC will adopt AI \u2014 it's <em>when</em> and <em>how well</em> you'll implement it."
+        "text": "AI-driven SOCs are no longer science fiction. They're operational reality. The question isn't <em>if</em> your SOC will adopt AI — it's <em>when</em> and <em>how well</em> you'll implement it."
       },
       {
         "type": "paragraph",
@@ -1205,7 +1366,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Remote work is everywhere, but most solutions still chain you to a physical desk or require carrying multiple devices. What if you could access <strong>all your computers</strong> \u2014 Windows desktop, Linux workstation, laptop \u2014 from a single, portable device you can use anywhere? That's exactly what I've built with the Meta Quest 3."
+        "text": "Remote work is everywhere, but most solutions still chain you to a physical desk or require carrying multiple devices. What if you could access <strong>all your computers</strong> — Windows desktop, Linux workstation, laptop — from a single, portable device you can use anywhere? That's exactly what I've built with the Meta Quest 3."
       },
       {
         "type": "paragraph",
@@ -1231,7 +1392,7 @@
       },
       {
         "type": "paragraph",
-        "text": "I needed something <strong>portable</strong>, <strong>secure</strong>, and <strong>powerful</strong> \u2014 a single device that could access everything without compromises."
+        "text": "I needed something <strong>portable</strong>, <strong>secure</strong>, and <strong>powerful</strong> — a single device that could access everything without compromises."
       },
       {
         "type": "heading",
@@ -1262,7 +1423,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Guacamole is the secret weapon that makes this work. It's a <strong>clientless remote desktop gateway</strong> \u2014 you access it through a web browser, so it works on any device with internet access."
+        "text": "Guacamole is the secret weapon that makes this work. It's a <strong>clientless remote desktop gateway</strong> — you access it through a web browser, so it works on any device with internet access."
       },
       {
         "type": "paragraph",
@@ -1358,7 +1519,7 @@
       },
       {
         "type": "paragraph",
-        "text": "<strong>Keychron K3 Pro</strong> \u2014 Ultra-slim mechanical keyboard with:"
+        "text": "<strong>Keychron K3 Pro</strong> — Ultra-slim mechanical keyboard with:"
       },
       {
         "type": "list",
@@ -1372,7 +1533,7 @@
       },
       {
         "type": "paragraph",
-        "text": "<strong>Cherry Dot Mouse</strong> \u2014 Minimalist Bluetooth mouse:"
+        "text": "<strong>Cherry Dot Mouse</strong> — Minimalist Bluetooth mouse:"
       },
       {
         "type": "list",
@@ -1403,7 +1564,7 @@
           "<strong>Step 3:</strong> Log in to Guacamole (2FA enabled for security)",
           "<strong>Step 4:</strong> Select which machine to connect to: Windows desktop (RDP), Linux workstation (SSH), or laptop (VNC)",
           "<strong>Step 5:</strong> Work seamlessly with full keyboard/mouse control",
-          "<strong>Step 6:</strong> Switch between machines using browser tabs \u2014 no disconnecting/reconnecting needed"
+          "<strong>Step 6:</strong> Switch between machines using browser tabs — no disconnecting/reconnecting needed"
         ]
       },
       {
@@ -1441,7 +1602,7 @@
           "Virtual screens can be as large as I want",
           "Multiple windows arranged in 3D space",
           "No physical desk space constraints",
-          "Privacy \u2014 no one can see what you're working on"
+          "Privacy — no one can see what you're working on"
         ]
       },
       {
@@ -1620,7 +1781,7 @@
       },
       {
         "type": "paragraph",
-        "text": "For now, this setup gives me a taste of that future \u2014 and it works <em>today</em>."
+        "text": "For now, this setup gives me a taste of that future — and it works <em>today</em>."
       },
       {
         "type": "heading",
@@ -1704,7 +1865,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Building a professional business website typically takes weeks of development, design iterations, and deployment configurations. What if I told you it could be done in <strong>hours</strong> \u2014 with zero hosting costs, zero build tools, and AI handling the entire development workflow?"
+        "text": "Building a professional business website typically takes weeks of development, design iterations, and deployment configurations. What if I told you it could be done in <strong>hours</strong> — with zero hosting costs, zero build tools, and AI handling the entire development workflow?"
       },
       {
         "type": "paragraph",
@@ -1745,7 +1906,7 @@
       {
         "type": "list",
         "items": [
-          "<strong>Design & Development:</strong> Created a modern glassmorphism design with dark monochrome theme and gold accents \u2014 matching TechImbue's brand identity perfectly",
+          "<strong>Design & Development:</strong> Created a modern glassmorphism design with dark monochrome theme and gold accents — matching TechImbue's brand identity perfectly",
           "<strong>Responsive Layout:</strong> Built mobile-first responsive design with proper breakpoints for tablet and desktop",
           "<strong>Interactive Features:</strong> Implemented smooth scrolling, intersection observers for scroll animations, modal systems, mobile menu, and parallax effects",
           "<strong>SEO Optimization:</strong> Added comprehensive meta tags, Open Graph data, Twitter cards, and Schema.org structured data",
@@ -1760,7 +1921,7 @@
       },
       {
         "type": "paragraph",
-        "text": "One of the best decisions was keeping everything pure static \u2014 no React, no Vue, no build pipeline, no webpack, no npm hell. Just clean HTML5, CSS3, and vanilla JavaScript (ES6+)."
+        "text": "One of the best decisions was keeping everything pure static — no React, no Vue, no build pipeline, no webpack, no npm hell. Just clean HTML5, CSS3, and vanilla JavaScript (ES6+)."
       },
       {
         "type": "paragraph",
@@ -1954,7 +2115,7 @@
     "slug": "distributed-ai-amd-strix-halo",
     "date": "2025-11-02",
     "author": "Anindya Roy",
-    "excerpt": "Two days of effort \u2014 very early results, but I'm genuinely excited about the possibilities. Successfully running a 70B parameter dense model across two AMD Strix Halo boxes connected via USB4/Thunderbolt 4.",
+    "excerpt": "Two days of effort — very early results, but I'm genuinely excited about the possibilities. Successfully running a 70B parameter dense model across two AMD Strix Halo boxes connected via USB4/Thunderbolt 4.",
     "tags": [
       "LLM",
       "AMD",
@@ -1969,7 +2130,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Two days of effort \u2014 very early results, but I'm genuinely excited about the possibilities."
+        "text": "Two days of effort — very early results, but I'm genuinely excited about the possibilities."
       },
       {
         "type": "paragraph",
